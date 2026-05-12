@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { 
+      return request.auth != null && request.auth.token.email_verified == true; 
+    }
+    
+    // Bootstrapped Admin: Only specific user can manage roles and everything else
+    function isSuperAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == "kabuusuaudrey@gmail.com"
+      ); 
+    }
+    
+    // Check if the user exists in the admins collection
+    function getAdminData() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+
+    // Regular Admin: Anyone in the admins collection
+    function isAdmin() { 
+      return isSignedIn() && (
+        isSuperAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      ); 
+    }
+
+    // Approved Staff: Member of admins and approved by owner
+    function isApprovedStaff() {
+       return isAdmin() && (isSuperAdmin() || getAdminData().isApproved == true);
+    }
+    
+    // Owner: Has the 'owner' role or is the superadmin email
+    function isOwner() {
+       return isAdmin() && (isSuperAdmin() || getAdminData().role == 'owner');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Validation Helpers ---
+    
+    function isValidMenuItem(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string &&
+             data.available is bool &&
+             data.dept in ['Kitchen', 'Grill', 'Bar'];
+    }
+
+    function isOrderStructureValid(data) {
+      return data.items is list && data.items.size() > 0 &&
+             data.total is number && data.total >= 0 &&
+             data.status in ['pending', 'preparing', 'ready', 'served', 'completed', 'cancelled', 'issue'] &&
+             data.tableNumber is string && data.tableNumber.size() > 0 &&
+             data.kotNumber is string &&
+             data.orderType in ['Dine-in', 'Delivery', 'Pickup'];
+    }
+
+    function isValidInventory(data) {
+       return data.name is string && data.name.size() > 0 &&
+              data.quantity is number &&
+              data.unit is string &&
+              data.threshold is number;
+    }
+
+    // --- Match Blocks ---
+
+    // Admins collection
+    match /admins/{adminId} {
+      // Users need to read their own status or check if any admins exist (for bootstrapping)
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); 
+      
+      // Allow registration for superadmin or first-time setup
+      allow create: if isSignedIn() && adminId == request.auth.uid && (
+        isSuperAdmin() || incoming().isApproved == false
+      );
+      
+      // Only superadmin or owner can manage other admins
+      allow update: if isOwner();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Menu
+    match /menu/{itemId} {
+      allow read: if true;
+      allow create, update: if isApprovedStaff() && isValidMenuItem(incoming());
+      allow delete: if isOwner();
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      allow get: if true;
+      allow list: if isApprovedStaff();
+      
+      allow create: if isOrderStructureValid(incoming()) && 
+                       incoming().createdAt == request.time;
+      
+      allow update: if (
+        isApprovedStaff() && 
+        isOrderStructureValid(incoming()) && 
+        incoming().createdAt == existing().createdAt && (
+          // Action: Status/Kitchen Notes/Items update
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'kitchenNotes', 'lastEdit', 'items', 'paymentStatus', 'paymentMethod', 'isDeleted', 'deletedAt'])
+        )
+      );
+      
+      allow delete: if isOwner();
+    }
+
+    // Inventory
+    match /inventory/{itemId} {
+       allow read: if isApprovedStaff();
+       allow create, update: if isApprovedStaff() && isValidInventory(incoming());
+       allow delete: if isOwner();
+    }
+
+    // Audit Logs (Write-only for staff, Read for Owner)
+    match /auditLogs/{logId} {
+       allow read: if isOwner();
+       allow create: if isApprovedStaff();
+       allow update, delete: if false; // Immutable logs
+    }
+
+    // Attendance
+    match /attendance/{recordId} {
+       allow read: if isOwner();
+       allow create: if isApprovedStaff();
+       allow update: if isApprovedStaff() && incoming().userId == existing().userId;
+       allow delete: if isOwner();
+    }
+
+    // Reports
+    match /reports/{reportId} {
+       allow read, write: if isOwner();
+    }
+  }
+}

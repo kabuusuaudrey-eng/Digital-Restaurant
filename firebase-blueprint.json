@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "menuItem": {
+      "title": "Menu Item",
+      "description": "An item available for order in the restaurant",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "available": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "dept": { "type": "string", "enum": ["Kitchen", "Grill", "Bar"] }
+      },
+      "required": ["name", "price", "category", "available", "dept"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "A customer order",
+      "type": "object",
+      "properties": {
+        "kotNumber": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "preparing", "ready", "served", "completed", "cancelled", "issue"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "paid"] },
+        "paymentMethod": { "type": "string", "enum": ["cash", "card", "mobile_money", "unspecified"] },
+        "tableNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "orderType": { "type": "string", "enum": ["Dine-in", "Delivery", "Pickup"] },
+        "waiterId": { "type": "string" },
+        "waiterName": { "type": "string" },
+        "kitchenNotes": { "type": "string" },
+        "isOnlineOrder": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastEdit": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kotNumber", "items", "total", "status", "tableNumber", "createdAt", "orderType"]
+    },
+    "inventoryItem": {
+      "title": "Inventory Item",
+      "description": "Raw materials or stock in the store",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "threshold": { "type": "number" },
+        "lastRestockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "quantity", "unit", "threshold"]
+    },
+    "report": {
+      "title": "Daily/Weekly Report",
+      "description": "Accountability and performance reports",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "type": { "type": "string", "enum": ["daily", "weekly"] },
+        "totalSales": { "type": "number" },
+        "orderCount": { "type": "number" },
+        "bestSeller": { "type": "string" },
+        "busyHours": { "type": "array" },
+        "inventoryUsage": { "type": "object" }
+      },
+      "required": ["date", "type", "totalSales"]
+    },
+    "admin": {
+      "title": "Admin",
+      "description": "System administrator",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "isApproved": { "type": "boolean" }
+      },
+      "required": ["email", "role"]
+    },
+    "auditLog": {
+      "title": "Audit Log",
+      "description": "Immutable record of all critical system actions",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "entityId": { "type": "string" },
+        "entityType": { "type": "string" },
+        "performerId": { "type": "string" },
+        "performerName": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "performerId", "timestamp"]
+    },
+    "attendance": {
+      "title": "Attendance",
+      "description": "Staff login and session records",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "loginAt": { "type": "string", "format": "date-time" },
+        "logoutAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "ended"] }
+      },
+      "required": ["userId", "loginAt"]
+    }
+  },
+  "firestore": {
+    "/menu": {
+      "schema": "menuItem",
+      "description": "Collection of all restaurant menu items"
+    },
+    "/orders": {
+      "schema": "order",
+      "description": "Collection of all customer orders"
+    },
+    "/inventory": {
+      "schema": "inventoryItem",
+      "description": "Store inventory management"
+    },
+    "/reports": {
+      "schema": "report",
+      "description": "Performance and accountability reports"
+    },
+    "/admins": {
+      "schema": "admin",
+      "description": "System administrators"
+    },
+    "/auditLogs": {
+      "schema": "auditLog",
+      "description": "System audit trail"
+    },
+    "/attendance": {
+      "schema": "attendance",
+      "description": "Staff shift tracking"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Lora:ital,wght@0,400..700;1,400..700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Oswald", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", serif;
+  
+  --color-brand-bg: #f5f2ed; /* Warm Cream Parchment */
+  --color-brand-primary: #2c1810; /* Dark Walnut */
+  --color-brand-wood: #5d4037; /* Cognac Wood */
+  --color-brand-brass: #c2975d; /* Antique Brass/Gold */
+  --color-brand-flame: #ef4444; /* Vibrant Red */
+  --color-brand-ember: #7f1d1d; /* Deep Red */
+  --color-brand-ash: #e5e0d8; /* Warm Grey/Ash */
+  --color-brand-gold: #fbbf24; /* Sunset Gold */
+  --color-brand-lush: #10b981; /* Fresh Green */
+  --color-brand-zest: #f97316; /* Vibrant Orange */
+}
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-brand-primary font-sans antialiased text-lg; /* Increased base size to text-lg */
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/40 backdrop-blur-xl border border-brand-primary/10;
+  }
+  
+  .luxury-shadow {
+    box-shadow: 0 10px 30px -5px rgba(44, 24, 16, 0.1), 0 5px 15px -10px rgba(44, 24, 16, 0.05);
+  }
+  
+  .fancy-border {
+    @apply border border-brand-brass/30;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-brand-wood/20 rounded-full hover:bg-brand-flame/40 transition-colors;
+  }
+}
+

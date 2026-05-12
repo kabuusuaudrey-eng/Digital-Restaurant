@@ -1,0 +1,6 @@
+{
+  "name": "Gaucho Grill",
+  "description": "Uganda's premier BBQ restaurant management system. Premium grilled steaks, authentic wood-fired pizzas, and real-time order coordination.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}
